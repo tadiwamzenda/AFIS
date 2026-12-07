@@ -205,7 +205,18 @@ class SyncTrackerGroupsCommand extends Command
         } elseif (!empty($allNavixyIds)) {
             $ghostCount = AfisTracker::whereNotIn('navixy_tracker_id', $allNavixyIds)
                 ->where('client_id', '!=', 21)
-                ->update(['client_id' => 21]);
+                ->update(['client_id' => 21, 'is_active' => false]);
+
+            // Ghosts already in MISCELLANEOUS (like the ones moved earlier) must be
+            // inactive too, so they never inflate a client's or a group's tracker count.
+            $deactivated = AfisTracker::whereNotIn('navixy_tracker_id', $allNavixyIds)
+                ->where('is_active', true)
+                ->update(['is_active' => false]);
+
+            if ($deactivated > 0) {
+                $this->line("  → Deactivated {$deactivated} ghost tracker(s)");
+                Log::info("afis:sync-groups: deactivated {$deactivated} ghost trackers");
+            };
 
             if ($ghostCount > 0) {
                 $this->line("  → Moved {$ghostCount} ghost tracker(s) to MISCELLANEOUS");

@@ -264,10 +264,14 @@ class ReportGenerator extends Component
                 ksort($groupMap);
                 $groups = collect($groupMap);
 
-                $groupVehicleCounts = $groups->mapWithKeys(function ($groupIds, $title) {
-                    $count = \Modules\AfisPipeline\Models\AfisTracker::whereIn('navixy_group_id', $groupIds)->count();
+                $clientId = $this->clientId;
+                $groupVehicleCounts = $groups->mapWithKeys(function ($groupIds, $title) use ($clientId) {
+                    // Only this client's trackers, the same rule the report itself uses.
+                    $count = \Modules\AfisPipeline\Models\AfisTracker::where('client_id', $clientId)
+                        ->whereIn('navixy_group_id', $groupIds)
+                        ->count();
                     return [$title => $count];
-                });
+                });;
             }
         }
 
